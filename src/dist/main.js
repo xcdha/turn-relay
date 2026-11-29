@@ -3,9 +3,8 @@
 /**
  * 轮数续命：当会话接近上游轮数上限时，自动重置上下文起点。
  *
- * 背景：部分上游（如 api.xingchiapi.com）按「请求里携带的对话轮数」计数，
- * 到 100 轮直接返回 session_turn_limit_exceeded。它不看会话 id，也不支持
- * previous_response_id 续接，所以唯一有效的办法是少发旧消息。
+ * 背景：部分上游按「请求里携带的对话轮数」计数，到上限直接返回错误。
+ * 它不看会话 id，也不支持 previous_response_id 续接，所以唯一有效的办法是少发旧消息。
  *
  * 重置后历史一条不删，界面照旧显示，只是 buildHistory 会从 contextStartAt 截断。
  */

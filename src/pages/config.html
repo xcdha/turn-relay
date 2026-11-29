@@ -125,8 +125,43 @@
   .seg .opt .n { font-size: 13.5px; font-weight: 600; }
   .seg .opt .s { font-size: 11px; color: var(--tg-dim); margin-top: 3px; }
 
-  /* 模型选择：胶囊流 */
-  .flow { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 14px; }
+  /* 模型选择：按供应商分组，默认收起 */
+  .group {
+    border: 1px solid var(--tg-line); border-radius: 13px;
+    background: var(--tg-bg); margin-bottom: 8px; overflow: hidden;
+  }
+  .group-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 13px; cursor: pointer;
+  }
+  .group-head .box {
+    width: 18px; height: 18px; flex: 0 0 18px; border-radius: 6px;
+    border: 1.5px solid var(--tg-line); display: flex;
+    align-items: center; justify-content: center;
+    font-size: 11px; color: #fff; line-height: 1;
+  }
+  .group-head.on .box { border-color: var(--tg-accent); background: var(--tg-accent); }
+  .group-head.partial .box {
+    border-color: var(--tg-accent); color: var(--tg-accent); background: transparent;
+  }
+  .group-head .meta { flex: 1; min-width: 0; }
+  .group-head .pname {
+    font-size: 13.5px; font-weight: 600;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .group-head .pmeta { font-size: 11px; color: var(--tg-dim); margin-top: 1px; }
+  .group-head .arrow {
+    font-size: 10px; color: var(--tg-dim); flex: 0 0 14px; text-align: center;
+    transition: transform .16s;
+  }
+  .group.open .group-head .arrow { transform: rotate(90deg); }
+  .group-body { display: none; padding: 0 13px 11px; }
+  .group.open .group-body { display: block; }
+  .group-body .flow { padding: 0; }
+  .group-acts {
+    display: flex; gap: 12px; padding: 2px 0 8px;
+    font-size: 11.5px; color: var(--tg-dim);
+  }
   .chip {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 7px 12px; border-radius: 999px;
@@ -139,7 +174,8 @@
     background: color-mix(in srgb, var(--tg-accent) 18%, transparent);
   }
   .chip.on::before { content: '\2713'; color: var(--tg-accent); font-weight: 700; }
-  .chip-empty { font-size: 12px; color: var(--tg-dim); padding-bottom: 14px; }
+  .chip-empty { font-size: 12px; color: var(--tg-dim); padding: 10px 13px 14px; }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; }
   .tools-line {
     display: flex; justify-content: space-between; align-items: center;
     padding: 0 0 10px; font-size: 11.5px; color: var(--tg-dim);
@@ -281,7 +317,7 @@
         <button class="linkbtn" id="pickNone">清空</button>
       </span>
     </div>
-    <div class="flow" id="providerList">
+    <div id="providerList">
       <div class="chip-empty">正在读取供应商…</div>
     </div>
   </div>
@@ -313,6 +349,7 @@
   let strategy = 'compact';
   let autoOn = true;
   let silentOn = false;
+  let expandedGroups = new Set();
 
   async function invoke(handler, args) {
     try {
@@ -339,7 +376,8 @@
   function renderStatus(data) {
     const box = $('statusBox');
     if (!data || data.error) {
-      box.textContent = '';
+      if (typeof box.replaceChildren === 'function') box.replaceChildren();
+      else box.textContent = '';
       const p = document.createElement('div');
       p.className = 'kv warn';
       p.textContent = (data && data.error) || '读取失败';
@@ -355,7 +393,8 @@
       ['累计', (data.turnsFromStart != null ? data.turnsFromStart : data.turns) + ' 轮'],
       ['起点', startAt > 0 ? new Date(startAt).toLocaleString() : '未重置过']
     ];
-    box.textContent = '';
+    if (typeof box.replaceChildren === 'function') box.replaceChildren();
+    else box.textContent = '';
     for (const [k, v] of rows) {
       const div = document.createElement('div');
       div.className = 'kv';
@@ -384,9 +423,18 @@
     });
   }
 
+  function modelId(m) {
+    if (!m) return '';
+    if (typeof m === 'string') return m.trim();
+    return String(m.id || m.model || m.name || '').trim();
+  }
+
   function collectModels(p) {
     const out = [];
-    const push = (m) => { if (m && out.indexOf(m) < 0) out.push(m); };
+    const push = (m) => {
+      const id = modelId(m);
+      if (id && out.indexOf(id) < 0) out.push(id);
+    };
     (p.models || []).forEach(push);
     push(p.selectedModel);
     push(p.defaultModel);
@@ -407,7 +455,8 @@
 
   function renderProviders() {
     const box = $('providerList');
-    box.textContent = '';
+    if (typeof box.replaceChildren === 'function') box.replaceChildren();
+    else box.textContent = '';
     updatePickCount();
 
     if (!allProviders.length) {
@@ -420,50 +469,115 @@
 
     for (const p of allProviders) {
       const models = collectModels(p);
-      if (!models.length) {
-        const d = document.createElement('div');
-        d.className = 'chip-empty';
-        d.textContent = (p.name || p.id) + ' 还没有配置模型';
-        box.appendChild(d);
-        continue;
-      }
-      const head = document.createElement('div');
-      head.className = 'chip';
-      const headLabel = document.createElement('span');
-      headLabel.textContent = p.name || p.id;
-      head.appendChild(headLabel);
-      const pickedCount = models.filter((m) => selectedModels.indexOf(m) >= 0).length;
-      if (pickedCount === models.length) head.classList.add('on');
-      if (pickedCount > 0 && pickedCount < models.length) head.classList.add('partial');
-      head.title = '点击选中或取消 ' + (p.name || p.id) + ' 的全部模型';
-      head.onclick = () => {
-        const allPicked = models.every((m) => selectedModels.indexOf(m) >= 0);
-        if (allPicked) {
-          selectedModels = selectedModels.filter((x) => models.indexOf(x) < 0);
-        } else {
-          selectedModels = Array.from(new Set(selectedModels.concat(models)));
-        }
-        renderProviders();
-      };
-      box.appendChild(head);
+      const picked = models.filter((m) => selectedModels.indexOf(m) >= 0);
+      const allPicked = models.length > 0 && picked.length === models.length;
+      const open = expandedGroups.has(p.id);
 
-      for (const model of models) {
-        const on = selectedModels.indexOf(model) >= 0;
-        const chip = document.createElement('div');
-        chip.className = 'chip' + (on ? ' on' : '');
-        const label = document.createElement('span');
-        label.textContent = model;
-        chip.appendChild(label);
-        chip.onclick = () => {
-          if (selectedModels.indexOf(model) >= 0) {
-            selectedModels = selectedModels.filter((x) => x !== model);
+      const group = document.createElement('div');
+      group.className = 'group' + (open ? ' open' : '');
+
+      const head = document.createElement('div');
+      head.className = 'group-head' + (allPicked ? ' on' : picked.length ? ' partial' : '');
+
+      const boxEl = document.createElement('div');
+      boxEl.className = 'box';
+      boxEl.textContent = allPicked ? '\u2713' : picked.length ? '\u2212' : '';
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      const pname = document.createElement('div');
+      pname.className = 'pname';
+      pname.textContent = (p.name || p.id) + (p.isDefault ? ' \u00b7 默认' : '');
+      const pmeta = document.createElement('div');
+      pmeta.className = 'pmeta';
+      pmeta.textContent = !models.length
+        ? '未配置模型'
+        : picked.length
+          ? '已选 ' + picked.length + ' / ' + models.length + ' 个模型'
+          : models.length + ' 个模型';
+      meta.append(pname, pmeta);
+
+      const arrow = document.createElement('div');
+      arrow.className = 'arrow';
+      arrow.textContent = models.length ? '\u276f' : '';
+
+      head.append(boxEl, meta, arrow);
+
+      head.onclick = (ev) => {
+        const hitBox = ev && ev.target === boxEl;
+        if (hitBox) {
+          if (!models.length) return;
+          if (allPicked) {
+            selectedModels = selectedModels.filter((x) => models.indexOf(x) < 0);
           } else {
-            selectedModels = selectedModels.concat(model);
+            selectedModels = Array.from(new Set(selectedModels.concat(models)));
           }
           renderProviders();
+          return;
+        }
+        if (!models.length) return;
+        if (open) expandedGroups.delete(p.id);
+        else expandedGroups.add(p.id);
+        renderProviders();
+      };
+      boxEl.onclick = (ev) => { ev.stopPropagation(); head.onclick({ target: boxEl }); };
+
+      group.appendChild(head);
+
+      if (models.length) {
+        const body = document.createElement('div');
+        body.className = 'group-body';
+
+        const acts = document.createElement('div');
+        acts.className = 'group-acts';
+        const selAll = document.createElement('button');
+        selAll.className = 'linkbtn';
+        selAll.textContent = '全选本组';
+        selAll.onclick = (ev) => {
+          ev.stopPropagation();
+          selectedModels = Array.from(new Set(selectedModels.concat(models)));
+          renderProviders();
         };
-        box.appendChild(chip);
+        const clearAll = document.createElement('button');
+        clearAll.className = 'linkbtn';
+        clearAll.textContent = '清空本组';
+        clearAll.onclick = (ev) => {
+          ev.stopPropagation();
+          selectedModels = selectedModels.filter((x) => models.indexOf(x) < 0);
+          renderProviders();
+        };
+        acts.append(selAll, clearAll);
+        body.appendChild(acts);
+
+        const flow = document.createElement('div');
+        flow.className = 'flow';
+        for (const model of models) {
+          const on = selectedModels.indexOf(model) >= 0;
+          const chip = document.createElement('div');
+          chip.className = 'chip' + (on ? ' on' : '');
+          const label = document.createElement('span');
+          label.textContent = model;
+          chip.appendChild(label);
+          chip.onclick = () => {
+            if (selectedModels.indexOf(model) >= 0) {
+              selectedModels = selectedModels.filter((x) => x !== model);
+            } else {
+              selectedModels = selectedModels.concat(model);
+            }
+            renderProviders();
+          };
+          flow.appendChild(chip);
+        }
+        body.appendChild(flow);
+        group.appendChild(body);
+      } else {
+        const empty = document.createElement('div');
+        empty.className = 'chip-empty';
+        empty.textContent = '这个供应商还没有配置模型';
+        group.appendChild(empty);
       }
+
+      box.appendChild(group);
     }
   }
 
@@ -484,7 +598,8 @@
 
   async function loadProviders() {
     const box = $('providerList');
-    box.textContent = '';
+    if (typeof box.replaceChildren === 'function') box.replaceChildren();
+    else box.textContent = '';
     const d = document.createElement('div');
     d.className = 'chip-empty';
     d.textContent = '正在读取供应商…';
@@ -492,7 +607,8 @@
 
     const diag = await invoke('ui.diagnose', {});
     if (!diag || diag.error) {
-      box.textContent = '';
+      if (typeof box.replaceChildren === 'function') box.replaceChildren();
+      else box.textContent = '';
       const e = document.createElement('div');
       e.className = 'chip-empty warn';
       e.textContent = '读取供应商失败：' + ((diag && (diag.error || diag.providerError)) || '未知错误');
@@ -500,7 +616,8 @@
       return;
     }
     if (diag.providerError) {
-      box.textContent = '';
+      if (typeof box.replaceChildren === 'function') box.replaceChildren();
+      else box.textContent = '';
       const e = document.createElement('div');
       e.className = 'chip-empty warn';
       e.textContent = '读取供应商失败：' + diag.providerError;
@@ -526,7 +643,8 @@
     }
     if (!currentSessionId) {
       const box = $('statusBox');
-      box.textContent = '';
+      if (typeof box.replaceChildren === 'function') box.replaceChildren();
+      else box.textContent = '';
       const p = document.createElement('div');
       p.className = 'kv warn';
       p.textContent = '还没有可用的会话，先聊一句再回来看。';

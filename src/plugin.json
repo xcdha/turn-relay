@@ -5,7 +5,7 @@
     "zh-CN": "轮数续命",
     "default": "Turn Relay"
   },
-  "version": "1.0.1",
+  "version": "1.0.3",
   "publisher": "xcdha",
   "repository": "https://github.com/xcdha/turn-relay",
   "description": {
