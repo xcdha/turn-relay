@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "sessionId": {
+      "type": "string",
+      "description": "会话 id。省略则使用当前正在使用的会话。"
+    }
+  }
+}

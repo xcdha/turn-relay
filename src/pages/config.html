@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="/__aicode/theme.css">
+<style>
+  :root {
+    --tg-bg: var(--aicode-page-bg, #12151C);
+    --tg-card: var(--aicode-card-surface, #1A1E27);
+    --tg-text: var(--aicode-on-surface, #E7EAF0);
+    --tg-dim: var(--aicode-on-surface-variant, #8D95A6);
+    --tg-line: var(--aicode-outline, #2C323F);
+    --tg-accent: var(--aicode-primary, #6C5CE7);
+    --tg-warm: #FF9F45;
+    --tg-radius: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 18px 16px 40px;
+    background: var(--tg-bg); color: var(--tg-text);
+    font-family: var(--aicode-font-sans, system-ui, sans-serif);
+    font-size: calc(15px * var(--aicode-font-scale, 1));
+    line-height: 1.55;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+
+  /* 顶部品牌区 */
+  .hero { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .hero .badge {
+    width: 52px; height: 52px; border-radius: 15px; flex: 0 0 52px;
+    background: linear-gradient(145deg, var(--tg-warm), var(--tg-accent));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; color: #fff; font-weight: 700;
+    box-shadow: 0 6px 18px -8px var(--tg-accent);
+  }
+  .hero h1 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: .2px; }
+  .hero .sub { font-size: 12px; color: var(--tg-dim); margin-top: 2px; }
+
+  /* 状态卡：轮数环 */
+  .ring-card {
+    display: flex; align-items: center; gap: 18px;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--tg-accent) 16%, var(--tg-card)), var(--tg-card));
+    border: 1px solid var(--tg-line); border-radius: var(--tg-radius);
+    padding: 16px; margin-bottom: 14px;
+  }
+  .ring { position: relative; width: 96px; height: 96px; flex: 0 0 96px; }
+  .ring svg { transform: rotate(-90deg); display: block; }
+  .ring .center {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .ring .num { font-size: 24px; font-weight: 700; line-height: 1; }
+  .ring .unit { font-size: 11px; color: var(--tg-dim); margin-top: 3px; }
+  .ring-info { flex: 1; min-width: 0; }
+  .ring-info .kv { font-size: 12.5px; color: var(--tg-dim); margin-bottom: 3px; }
+  .ring-info .kv b { color: var(--tg-text); font-weight: 600; }
+  .pill {
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    font-size: 11px; border: 1px solid var(--tg-line); color: var(--tg-dim);
+    margin-top: 6px;
+  }
+  .pill.on { border-color: var(--tg-accent); color: var(--tg-accent); }
+
+  /* 区块 */
+  .sec {
+    background: var(--tg-card); border: 1px solid var(--tg-line);
+    border-radius: var(--tg-radius); padding: 4px 16px; margin-bottom: 14px;
+  }
+  .sec > .head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 0 10px;
+  }
+  .sec > .head .t { font-size: 13px; font-weight: 650; letter-spacing: .3px; }
+  .sec > .head .d { font-size: 11.5px; color: var(--tg-dim); }
+
+  .field {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 13px 0; border-top: 1px solid color-mix(in srgb, var(--tg-line) 70%, transparent);
+  }
+  .field:first-of-type { border-top: none; }
+  .field .meta { min-width: 0; }
+  .field .name { font-size: 14.5px; }
+  .field .desc { font-size: 11.5px; color: var(--tg-dim); margin-top: 3px; }
+
+  /* 步进器 */
+  .stepper { display: flex; align-items: center; gap: 2px; background: var(--tg-bg);
+    border: 1px solid var(--tg-line); border-radius: 11px; padding: 2px; flex: 0 0 auto; }
+  .stepper button {
+    width: 32px; height: 32px; border: none; background: transparent;
+    color: var(--tg-text); font-size: 17px; line-height: 1; border-radius: 9px;
+  }
+  .stepper button:active { background: color-mix(in srgb, var(--tg-accent) 22%, transparent); }
+  .stepper input {
+    width: 60px; height: 32px; border: none; background: transparent;
+    color: var(--tg-text); text-align: center; font-size: 15px; font-weight: 600;
+    font-variant-numeric: tabular-nums; -moz-appearance: textfield;
+  }
+  .stepper input::-webkit-outer-spin-button,
+  .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  /* 开关 */
+  .sw {
+    position: relative; width: 48px; height: 28px; flex: 0 0 48px;
+    border-radius: 999px; background: var(--tg-line); transition: background .18s;
+  }
+  .sw::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 22px; height: 22px; border-radius: 50%; background: #fff;
+    transition: transform .18s;
+  }
+  .sw.on { background: var(--tg-accent); }
+  .sw.on::after { transform: translateX(20px); }
+
+  /* 分段控件 */
+  .seg { display: flex; gap: 8px; padding: 2px 0 14px; }
+  .seg .opt {
+    flex: 1; padding: 12px; border-radius: 13px; border: 1px solid var(--tg-line);
+    background: var(--tg-bg); transition: border-color .16s, background .16s;
+  }
+  .seg .opt.on {
+    border-color: var(--tg-accent);
+    background: color-mix(in srgb, var(--tg-accent) 14%, transparent);
+  }
+  .seg .opt .n { font-size: 13.5px; font-weight: 600; }
+  .seg .opt .s { font-size: 11px; color: var(--tg-dim); margin-top: 3px; }
+
+  /* 模型选择：胶囊流 */
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 14px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 12px; border-radius: 999px;
+    border: 1px solid var(--tg-line); background: var(--tg-bg);
+    font-size: 12.5px; color: var(--tg-dim); max-width: 100%;
+  }
+  .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip.on {
+    border-color: var(--tg-accent); color: var(--tg-text);
+    background: color-mix(in srgb, var(--tg-accent) 18%, transparent);
+  }
+  .chip.on::before { content: '\2713'; color: var(--tg-accent); font-weight: 700; }
+  .chip-empty { font-size: 12px; color: var(--tg-dim); padding-bottom: 14px; }
+  .tools-line {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0 0 10px; font-size: 11.5px; color: var(--tg-dim);
+  }
+  .linkbtn {
+    border: none; background: none; color: var(--tg-accent);
+    font-size: 12px; padding: 2px 0;
+  }
+
+  /* 底部操作 */
+  .actions { display: flex; gap: 10px; margin-top: 4px; }
+  .btn {
+    flex: 1; padding: 13px; border-radius: 14px; border: none;
+    font-size: 14.5px; font-weight: 600;
+    background: var(--tg-accent); color: #fff;
+  }
+  .btn:disabled { opacity: .55; }
+  .btn.ghost {
+    background: var(--tg-card); color: var(--tg-text);
+    border: 1px solid var(--tg-line); font-weight: 500;
+  }
+  .btn.danger { background: transparent; color: var(--tg-warm); border: 1px solid var(--tg-line); }
+
+  .note {
+    font-size: 11.5px; color: var(--tg-dim); line-height: 1.7;
+    padding: 12px 2px 0;
+  }
+  .warn { color: var(--tg-warm); }
+  @media (max-width: 400px) {
+    .ring { width: 78px; height: 78px; flex-basis: 78px; }
+    .seg { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="badge">⧗</div>
+    <div>
+      <h1>轮数续命</h1>
+      <div class="sub">请求离机前摘掉最早那段 · 本地记录一条不丢</div>
+    </div>
+  </div>
+
+  <div class="ring-card">
+    <div class="ring">
+      <svg width="100%" height="100%" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="43" fill="none" stroke="var(--tg-line)" stroke-width="9"/>
+        <circle id="prog" cx="50" cy="50" r="43" fill="none"
+                stroke="url(#g)" stroke-width="9" stroke-linecap="round"
+                stroke-dasharray="270.2" stroke-dashoffset="270.2"/>
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="var(--tg-warm)"/>
+            <stop offset="100%" stop-color="var(--tg-accent)"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="center">
+        <div class="num" id="ringNum">–</div>
+        <div class="unit">已用轮数</div>
+      </div>
+    </div>
+    <div class="ring-info" id="statusBox">
+      <div class="kv">正在读取当前会话…</div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="head">
+      <div class="t">响应阈值</div>
+      <div class="d">按助手回复数计</div>
+    </div>
+    <div class="field">
+      <div class="meta">
+        <div class="name">上游轮数上限</div>
+        <div class="desc">上游拒绝前允许的最大回复轮数</div>
+      </div>
+      <div class="stepper">
+        <button type="button" data-step="limit" data-dir="-1">−</button>
+        <input id="limit" type="number" min="2" max="10000" step="1" value="100">
+        <button type="button" data-step="limit" data-dir="1">+</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="meta">
+        <div class="name">提前量</div>
+        <div class="desc">距上限还剩这么多轮时就处理</div>
+      </div>
+      <div class="stepper">
+        <button type="button" data-step="margin" data-dir="-1">−</button>
+        <input id="margin" type="number" min="0" max="1000" step="1" value="10">
+        <button type="button" data-step="margin" data-dir="1">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="head">
+      <div class="t">触发方式</div>
+      <div class="d">达到阈值后的动作</div>
+    </div>
+    <div class="seg" id="strategyPick">
+      <div class="opt on" data-v="compact">
+        <div class="n">压缩后继续</div>
+        <div class="s">先让模型总结旧对话，记得要点</div>
+      </div>
+      <div class="opt" data-v="truncate">
+        <div class="n">直接截断</div>
+        <div class="s">最省 token，但会丢失旧细节</div>
+      </div>
+    </div>
+    <div class="field">
+      <div class="meta">
+        <div class="name">自动处理</div>
+        <div class="desc">每次请求前检查，达标即处理</div>
+      </div>
+      <div class="sw on" id="auto" role="switch" aria-checked="true"></div>
+    </div>
+    <div class="field">
+      <div class="meta">
+        <div class="name">静默模式</div>
+        <div class="desc">只在日志留痕，不弹提示</div>
+      </div>
+      <div class="sw" id="silent" role="switch" aria-checked="false"></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="head">
+      <div class="t">生效模型</div>
+      <div class="d">不选则不对任何请求生效</div>
+    </div>
+    <div class="tools-line">
+      <span id="pickCount">已选 0 个</span>
+      <span>
+        <button class="linkbtn" id="pickAll">全选</button>
+        <button class="linkbtn" id="pickNone">清空</button>
+      </span>
+    </div>
+    <div class="flow" id="providerList">
+      <div class="chip-empty">正在读取供应商…</div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn ghost" id="check">刷新状态</button>
+    <button class="btn" id="save">保存设置</button>
+  </div>
+  <div class="actions" style="margin-top:10px">
+    <button class="btn danger" id="reset">立即重置当前会话</button>
+  </div>
+
+  <div class="note">
+    重置只改变「发给模型的历史起点」，本地聊天记录一条都不会删除。
+    上游看到的是从零开始的新对话，界面上仍然可以看到全部旧消息。
+  </div>
+</div>
+
+<script src="/__aicode/aicode.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const CIRC = 2 * Math.PI * 43;
+
+  let currentSessionId = null;
+  let selectedModels = [];
+  let allProviders = [];
+  let strategy = 'compact';
+  let autoOn = true;
+  let silentOn = false;
+
+  async function invoke(handler, args) {
+    try {
+      return await aicode.invoke(handler, args || {});
+    } catch (e) {
+      return { error: String((e && e.message) || e) };
+    }
+  }
+
+  function toast(text) {
+    if (aicode && typeof aicode.toast === 'function') aicode.toast(text);
+  }
+
+  function setRing(turns, threshold) {
+    const total = Math.max(1, Number(threshold) || 1);
+    const ratio = Math.min(1, Math.max(0, (Number(turns) || 0) / total));
+    $('ringNum').textContent = Number.isFinite(Number(turns)) ? String(turns) : '–';
+    const bar = $('prog');
+    bar.setAttribute('stroke-dasharray', CIRC.toFixed(2));
+    bar.setAttribute('stroke-dashoffset', (CIRC * (1 - ratio)).toFixed(2));
+    bar.style.stroke = ratio >= 0.9 ? 'var(--tg-warm)' : 'url(#g)';
+  }
+
+  function renderStatus(data) {
+    const box = $('statusBox');
+    if (!data || data.error) {
+      box.textContent = '';
+      const p = document.createElement('div');
+      p.className = 'kv warn';
+      p.textContent = (data && data.error) || '读取失败';
+      box.appendChild(p);
+      setRing(null, 100);
+      return;
+    }
+    const startAt = data.contextStartAt || 0;
+    const rows = [
+      ['会话', data.sessionId],
+      ['模型', data.model || '未绑定'],
+      ['阈值', (data.threshold || 0) + ' 轮'],
+      ['累计', (data.turnsFromStart != null ? data.turnsFromStart : data.turns) + ' 轮'],
+      ['起点', startAt > 0 ? new Date(startAt).toLocaleString() : '未重置过']
+    ];
+    box.textContent = '';
+    for (const [k, v] of rows) {
+      const div = document.createElement('div');
+      div.className = 'kv';
+      const b = document.createElement('b');
+      b.textContent = String(v);
+      div.append(k + '：', b);
+      box.appendChild(div);
+    }
+    const pill = document.createElement('div');
+    pill.className = 'pill' + (data.managedByGuard ? ' on' : '');
+    pill.textContent = data.managedByGuard ? '受管控' : '未受管控';
+    box.appendChild(pill);
+    setRing(data.turns, data.threshold);
+  }
+
+  function renderSwitches() {
+    $('auto').className = 'sw' + (autoOn ? ' on' : '');
+    $('auto').setAttribute('aria-checked', autoOn ? 'true' : 'false');
+    $('silent').className = 'sw' + (silentOn ? ' on' : '');
+    $('silent').setAttribute('aria-checked', silentOn ? 'true' : 'false');
+  }
+
+  function syncStrategyUi() {
+    document.querySelectorAll('#strategyPick .opt').forEach((el) => {
+      el.className = 'opt' + (el.getAttribute('data-v') === strategy ? ' on' : '');
+    });
+  }
+
+  function collectModels(p) {
+    const out = [];
+    const push = (m) => { if (m && out.indexOf(m) < 0) out.push(m); };
+    (p.models || []).forEach(push);
+    push(p.selectedModel);
+    push(p.defaultModel);
+    return out;
+  }
+
+  function allModelNames() {
+    const out = [];
+    for (const p of allProviders) {
+      for (const m of collectModels(p)) if (out.indexOf(m) < 0) out.push(m);
+    }
+    return out;
+  }
+
+  function updatePickCount() {
+    $('pickCount').textContent = '已选 ' + selectedModels.length + ' 个';
+  }
+
+  function renderProviders() {
+    const box = $('providerList');
+    box.textContent = '';
+    updatePickCount();
+
+    if (!allProviders.length) {
+      const d = document.createElement('div');
+      d.className = 'chip-empty';
+      d.textContent = '还没有可用的供应商，先在宿主里添加一个。';
+      box.appendChild(d);
+      return;
+    }
+
+    for (const p of allProviders) {
+      const models = collectModels(p);
+      if (!models.length) {
+        const d = document.createElement('div');
+        d.className = 'chip-empty';
+        d.textContent = (p.name || p.id) + ' 还没有配置模型';
+        box.appendChild(d);
+        continue;
+      }
+      const head = document.createElement('div');
+      head.className = 'chip';
+      const headLabel = document.createElement('span');
+      headLabel.textContent = p.name || p.id;
+      head.appendChild(headLabel);
+      const pickedCount = models.filter((m) => selectedModels.indexOf(m) >= 0).length;
+      if (pickedCount === models.length) head.classList.add('on');
+      if (pickedCount > 0 && pickedCount < models.length) head.classList.add('partial');
+      head.title = '点击选中或取消 ' + (p.name || p.id) + ' 的全部模型';
+      head.onclick = () => {
+        const allPicked = models.every((m) => selectedModels.indexOf(m) >= 0);
+        if (allPicked) {
+          selectedModels = selectedModels.filter((x) => models.indexOf(x) < 0);
+        } else {
+          selectedModels = Array.from(new Set(selectedModels.concat(models)));
+        }
+        renderProviders();
+      };
+      box.appendChild(head);
+
+      for (const model of models) {
+        const on = selectedModels.indexOf(model) >= 0;
+        const chip = document.createElement('div');
+        chip.className = 'chip' + (on ? ' on' : '');
+        const label = document.createElement('span');
+        label.textContent = model;
+        chip.appendChild(label);
+        chip.onclick = () => {
+          if (selectedModels.indexOf(model) >= 0) {
+            selectedModels = selectedModels.filter((x) => x !== model);
+          } else {
+            selectedModels = selectedModels.concat(model);
+          }
+          renderProviders();
+        };
+        box.appendChild(chip);
+      }
+    }
+  }
+
+  async function loadConfig() {
+    const res = await invoke('ui.getConfig');
+    if (res && res.config) {
+      $('limit').value = res.config.limit;
+      $('margin').value = res.config.margin;
+      autoOn = !!res.config.auto;
+      silentOn = !!res.config.silent;
+      const raw = String(res.config.providerFilter || '').trim();
+      selectedModels = raw ? raw.split(',').map((x) => x.trim()).filter(Boolean) : [];
+      strategy = res.config.strategy === 'truncate' ? 'truncate' : 'compact';
+      renderSwitches();
+      syncStrategyUi();
+    }
+  }
+
+  async function loadProviders() {
+    const box = $('providerList');
+    box.textContent = '';
+    const d = document.createElement('div');
+    d.className = 'chip-empty';
+    d.textContent = '正在读取供应商…';
+    box.appendChild(d);
+
+    const diag = await invoke('ui.diagnose', {});
+    if (!diag || diag.error) {
+      box.textContent = '';
+      const e = document.createElement('div');
+      e.className = 'chip-empty warn';
+      e.textContent = '读取供应商失败：' + ((diag && (diag.error || diag.providerError)) || '未知错误');
+      box.appendChild(e);
+      return;
+    }
+    if (diag.providerError) {
+      box.textContent = '';
+      const e = document.createElement('div');
+      e.className = 'chip-empty warn';
+      e.textContent = '读取供应商失败：' + diag.providerError;
+      box.appendChild(e);
+      return;
+    }
+    allProviders = diag.providers || [];
+    renderProviders();
+  }
+
+  async function refreshStatus() {
+    $('statusBox').textContent = '正在读取当前会话…';
+    let ctx = {};
+    try {
+      ctx = (await aicode.context()) || {};
+    } catch (e) {
+      ctx = {};
+    }
+    currentSessionId = ctx.sessionId || null;
+    if (!currentSessionId) {
+      const diag = await invoke('ui.diagnose', {});
+      currentSessionId = (diag && diag.sessionId) || null;
+    }
+    if (!currentSessionId) {
+      const box = $('statusBox');
+      box.textContent = '';
+      const p = document.createElement('div');
+      p.className = 'kv warn';
+      p.textContent = '还没有可用的会话，先聊一句再回来看。';
+      box.appendChild(p);
+      setRing(null, 100);
+      return;
+    }
+    const info = await invoke('tools.relayInspect', { sessionId: currentSessionId });
+    renderStatus(info);
+  }
+
+  // ---- 事件绑定 ----
+  document.querySelectorAll('.stepper button').forEach((btn) => {
+    btn.onclick = () => {
+      const input = $(btn.getAttribute('data-step'));
+      const dir = Number(btn.getAttribute('data-dir'));
+      const min = Number(input.min) || 0;
+      const max = Number(input.max) || 99999;
+      const next = Math.min(max, Math.max(min, (Number(input.value) || min) + dir));
+      input.value = String(next);
+    };
+  });
+
+  $('auto').onclick = () => { autoOn = !autoOn; renderSwitches(); };
+  $('silent').onclick = () => { silentOn = !silentOn; renderSwitches(); };
+
+  document.querySelectorAll('#strategyPick .opt').forEach((el) => {
+    el.onclick = () => {
+      strategy = el.getAttribute('data-v');
+      syncStrategyUi();
+    };
+  });
+
+  $('pickAll').onclick = () => {
+    selectedModels = allModelNames();
+    renderProviders();
+  };
+  $('pickNone').onclick = () => {
+    selectedModels = [];
+    renderProviders();
+  };
+
+  $('save').onclick = async () => {
+    const btn = $('save');
+    btn.disabled = true;
+    const res = await invoke('ui.setConfig', {
+      limit: Number($('limit').value),
+      margin: Number($('margin').value),
+      auto: autoOn,
+      silent: silentOn,
+      providerFilter: selectedModels.join(','),
+      strategy: strategy
+    });
+    btn.disabled = false;
+    if (res && res.ok) {
+      toast('设置已保存');
+      await refreshStatus();
+    } else {
+      toast('保存失败：' + ((res && res.error) || '未知错误'));
+    }
+  };
+
+  $('check').onclick = refreshStatus;
+
+  $('reset').onclick = async () => {
+    if (!currentSessionId) {
+      toast('当前没有可用的会话');
+      return;
+    }
+    $('statusBox').textContent = '正在重置…';
+    const res = await invoke('ui.check', { sessionId: currentSessionId, force: true });
+    if (res && res.ok) toast('已重置上下文，历史保留');
+    else toast('重置失败：' + ((res && res.error) || '未知错误'));
+    await refreshStatus();
+  };
+
+  (async function init() {
+    await loadConfig();
+    await loadProviders();
+    await refreshStatus();
+  })();
+})();
+</script>
+</body>
+</html>

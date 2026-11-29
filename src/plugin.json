@@ -1,0 +1,66 @@
+{
+  "manifestVersion": 1,
+  "id": "xcdha.turn-relay",
+  "name": {
+    "zh-CN": "轮数续命",
+    "default": "Turn Relay"
+  },
+  "version": "1.0.1",
+  "publisher": "xcdha",
+  "repository": "https://github.com/xcdha/turn-relay",
+  "description": {
+    "zh-CN": "上游给单会话设了回复轮数上限时，在请求离机前把最早的一段历史摘掉：本地聊天记录完整保留，只有待发送内容变短，上游按新对话继续计数。可按模型生效，支持阈值提前量与压缩/截断两种续命方式。",
+    "default": "When an upstream caps replies per conversation, drop the oldest stretch of history right before the request leaves. The local transcript stays intact; only the outgoing payload gets shorter."
+  },
+  "license": "MIT",
+  "icon": "icons/icon.png",
+  "engines": {
+    "pluginApi": "^1.0.0"
+  },
+  "runtime": {
+    "type": "javascript",
+    "entry": "dist/main.js"
+  },
+  "contributes": {
+    "tools": [
+      {
+        "id": "relay_inspect",
+        "title": {
+          "zh-CN": "查看续命状态",
+          "default": "Relay status"
+        },
+        "description": {
+          "zh-CN": "查看当前会话已用轮数、上限与上下文起点。",
+          "default": "Show used turns, cap and context start for a session."
+        },
+        "inputSchema": "schemas/relay_inspect.input.json",
+        "handler": "tools.relayInspect"
+      },
+      {
+        "id": "relay_advance",
+        "title": {
+          "zh-CN": "立即续命一次",
+          "default": "Relay now"
+        },
+        "description": {
+          "zh-CN": "立刻把上下文起点移到当前时刻，历史保留、上游从零计轮。",
+          "default": "Move the context start to now. History is kept; upstream restarts counting."
+        },
+        "inputSchema": "schemas/relay_advance.input.json",
+        "handler": "tools.relayAdvance"
+      }
+    ],
+    "configPage": "pages/config.html",
+    "modelAccess": {
+      "purpose": "读取已添加的供应商与模型清单，供选择「轮数续命」对哪些模型生效；不会代你发起模型请求。"
+    },
+    "hooks": [
+      {
+        "id": "relay_trim",
+        "event": "agent.http.before",
+        "mode": "transform",
+        "handler": "hooks.relayTrim"
+      }
+    ]
+  }
+}
