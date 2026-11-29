@@ -124,6 +124,9 @@
   }
   .seg .opt .n { font-size: 13.5px; font-weight: 600; }
   .seg .opt .s { font-size: 11px; color: var(--tg-dim); margin-top: 3px; }
+  .seg.mini { flex: 0 0 auto; gap: 4px; padding: 0; }
+  .seg.mini .opt { flex: 0 0 auto; padding: 6px 12px; border-radius: 10px; }
+  .seg.mini .opt .n { font-size: 12px; font-weight: 500; }
 
   /* 模型选择：按供应商分组，默认收起 */
   .group {
@@ -185,13 +188,28 @@
     font-size: 12px; padding: 2px 0;
   }
 
-  /* 底部操作 */
+  /* 底部操作栏：吸底常驻 */
   .actions { display: flex; gap: 10px; margin-top: 4px; }
+  .dock {
+    position: sticky; bottom: 0; z-index: 8;
+    margin: 14px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(to top, var(--tg-bg) 72%, transparent);
+  }
+  .dock-inner { display: flex; gap: 9px; align-items: center; max-width: 720px; margin: 0 auto; }
+  .dock-icon {
+    width: 46px; height: 46px; flex: 0 0 46px;
+    border-radius: 14px; border: 1px solid var(--tg-line);
+    background: var(--tg-card); color: var(--tg-dim);
+    font-size: 18px; line-height: 1; padding: 0;
+  }
+  .dock-icon:active { background: color-mix(in srgb, var(--tg-accent) 20%, var(--tg-card)); }
   .btn {
     flex: 1; padding: 13px; border-radius: 14px; border: none;
     font-size: 14.5px; font-weight: 600;
     background: var(--tg-accent); color: #fff;
   }
+  .dock .btn { min-height: 46px; padding: 0 14px; }
+  .dock .btn.danger { flex: 0 0 auto; padding: 0 16px; }
   .btn:disabled { opacity: .55; }
   .btn.ghost {
     background: var(--tg-card); color: var(--tg-text);
@@ -247,13 +265,13 @@
 
   <div class="sec">
     <div class="head">
-      <div class="t">响应阈值</div>
-      <div class="d">按助手回复数计</div>
+      <div class="t">轮数预算</div>
+      <div class="d">以助手回复条数计</div>
     </div>
     <div class="field">
       <div class="meta">
-        <div class="name">上游轮数上限</div>
-        <div class="desc">上游拒绝前允许的最大回复轮数</div>
+        <div class="name">单会话轮数上限</div>
+        <div class="desc">上游开始拒收前的最大回复轮数</div>
       </div>
       <div class="stepper">
         <button type="button" data-step="limit" data-dir="-1">−</button>
@@ -263,8 +281,8 @@
     </div>
     <div class="field">
       <div class="meta">
-        <div class="name">提前量</div>
-        <div class="desc">距上限还剩这么多轮时就处理</div>
+        <div class="name">触发提前量</div>
+        <div class="desc">距上限还剩此轮数时开始处理</div>
       </div>
       <div class="stepper">
         <button type="button" data-step="margin" data-dir="-1">−</button>
@@ -276,30 +294,40 @@
 
   <div class="sec">
     <div class="head">
-      <div class="t">触发方式</div>
-      <div class="d">达到阈值后的动作</div>
+      <div class="t">压缩策略</div>
+      <div class="d">触及阈值后的处理方式</div>
     </div>
     <div class="seg" id="strategyPick">
       <div class="opt on" data-v="compact">
-        <div class="n">压缩后继续</div>
-        <div class="s">先让模型总结旧对话，记得要点</div>
+        <div class="n">摘要后继续</div>
+        <div class="s">先提炼历史要点，保留上下文语义</div>
       </div>
       <div class="opt" data-v="truncate">
-        <div class="n">直接截断</div>
-        <div class="s">最省 token，但会丢失旧细节</div>
+        <div class="n">截断历史</div>
+        <div class="s">直接丢弃早期消息，开销最低</div>
+      </div>
+    </div>
+    <div class="field" id="summaryRow">
+      <div class="meta">
+        <div class="name">摘要来源</div>
+        <div class="desc" id="summaryDesc">本地提取要点，不额外消耗</div>
+      </div>
+      <div class="seg mini" id="summaryPick">
+        <div class="opt on" data-v="local"><div class="n">本地</div></div>
+        <div class="opt" data-v="model"><div class="n">模型</div></div>
       </div>
     </div>
     <div class="field">
       <div class="meta">
         <div class="name">自动处理</div>
-        <div class="desc">每次请求前检查，达标即处理</div>
+        <div class="desc">每次请求前检查，达到阈值即触发</div>
       </div>
       <div class="sw on" id="auto" role="switch" aria-checked="true"></div>
     </div>
     <div class="field">
       <div class="meta">
         <div class="name">静默模式</div>
-        <div class="desc">只在日志留痕，不弹提示</div>
+        <div class="desc">仅在日志记录，不弹出提示</div>
       </div>
       <div class="sw" id="silent" role="switch" aria-checked="false"></div>
     </div>
@@ -308,13 +336,13 @@
   <div class="sec">
     <div class="head">
       <div class="t">生效模型</div>
-      <div class="d">不选则不对任何请求生效</div>
+      <div class="d">未勾选时不介入任何请求</div>
     </div>
     <div class="tools-line">
-      <span id="pickCount">已选 0 个</span>
+      <span id="pickCount">当前未勾选</span>
       <span>
         <button class="linkbtn" id="pickAll">全选</button>
-        <button class="linkbtn" id="pickNone">清空</button>
+        <button class="linkbtn" id="pickNone">取消全选</button>
       </span>
     </div>
     <div id="providerList">
@@ -322,17 +350,17 @@
     </div>
   </div>
 
-  <div class="actions">
-    <button class="btn ghost" id="check">刷新状态</button>
-    <button class="btn" id="save">保存设置</button>
-  </div>
-  <div class="actions" style="margin-top:10px">
-    <button class="btn danger" id="reset">立即重置当前会话</button>
+  <div class="dock">
+    <div class="dock-inner">
+      <button class="dock-icon" id="check" title="重新读取">↻</button>
+      <button class="btn danger" id="reset">立即刷新起点</button>
+      <button class="btn" id="save">保存配置</button>
+    </div>
   </div>
 
   <div class="note">
-    重置只改变「发给模型的历史起点」，本地聊天记录一条都不会删除。
-    上游看到的是从零开始的新对话，界面上仍然可以看到全部旧消息。
+    刷新起点只调整发送给模型的历史边界，本地聊天记录不会删除。
+    上游侧按新对话计轮，界面上仍可查看全部旧消息。
   </div>
 </div>
 
@@ -347,6 +375,7 @@
   let selectedModels = [];
   let allProviders = [];
   let strategy = 'compact';
+  let summarySource = 'local';
   let autoOn = true;
   let silentOn = false;
   let expandedGroups = new Set();
@@ -390,8 +419,13 @@
       ['会话', data.sessionId],
       ['模型', data.model || '未绑定'],
       ['阈值', (data.threshold || 0) + ' 轮'],
-      ['累计', (data.turnsFromStart != null ? data.turnsFromStart : data.turns) + ' 轮'],
-      ['起点', startAt > 0 ? new Date(startAt).toLocaleString() : '未重置过']
+      ['助手条数', (data.turns != null ? data.turns : 0) + ' 条（窗口内）'],
+      ['用户条数', (data.userTurns != null ? data.userTurns : 0) + ' 条（窗口内）'],
+      ['累计助手', (data.turnsFromStart != null ? data.turnsFromStart : data.turns) + ' 条'],
+      ['空回复', data.detail ? data.detail.assistantEmpty + ' 条' : '—'],
+      ['带工具', data.detail ? data.detail.assistantWithTools + ' 条' : '—'],
+      ['工具结果', data.detail ? data.detail.tool + ' 条' : '—'],
+      ['起点', startAt > 0 ? new Date(startAt).toLocaleString() : '未刷新']
     ];
     if (typeof box.replaceChildren === 'function') box.replaceChildren();
     else box.textContent = '';
@@ -405,7 +439,8 @@
     }
     const pill = document.createElement('div');
     pill.className = 'pill' + (data.managedByGuard ? ' on' : '');
-    pill.textContent = data.managedByGuard ? '受管控' : '未受管控';
+    const modeLabel = data.mode === 'native' ? '宿主原生' : '插件裁剪';
+    pill.textContent = (data.managedByGuard ? '受管控' : '未受管控') + ' · ' + modeLabel;
     box.appendChild(pill);
     setRing(data.turns, data.threshold);
   }
@@ -421,6 +456,17 @@
     document.querySelectorAll('#strategyPick .opt').forEach((el) => {
       el.className = 'opt' + (el.getAttribute('data-v') === strategy ? ' on' : '');
     });
+    document.querySelectorAll('#summaryPick .opt').forEach((el) => {
+      el.className = 'opt' + (el.getAttribute('data-v') === summarySource ? ' on' : '');
+    });
+    const row = $('summaryRow');
+    if (row) row.style.display = strategy === 'compact' ? '' : 'none';
+    const desc = $('summaryDesc');
+    if (desc) {
+      desc.textContent = summarySource === 'model'
+        ? '让当前模型写一段提要，多一次调用'
+        : '本地提取要点，不额外消耗';
+    }
   }
 
   function modelId(m) {
@@ -450,7 +496,7 @@
   }
 
   function updatePickCount() {
-    $('pickCount').textContent = '已选 ' + selectedModels.length + ' 个';
+    $('pickCount').textContent = selectedModels.length ? '已选 ' + selectedModels.length + ' 项' : '未选择';
   }
 
   function renderProviders() {
@@ -493,7 +539,7 @@
       pmeta.textContent = !models.length
         ? '未配置模型'
         : picked.length
-          ? '已选 ' + picked.length + ' / ' + models.length + ' 个模型'
+          ? '已选 ' + picked.length + ' / ' + models.length
           : models.length + ' 个模型';
       meta.append(pname, pmeta);
 
@@ -591,6 +637,7 @@
       const raw = String(res.config.providerFilter || '').trim();
       selectedModels = raw ? raw.split(',').map((x) => x.trim()).filter(Boolean) : [];
       strategy = res.config.strategy === 'truncate' ? 'truncate' : 'compact';
+      summarySource = res.config.summarySource === 'model' ? 'model' : 'local';
       renderSwitches();
       syncStrategyUi();
     }
@@ -678,6 +725,13 @@
     };
   });
 
+  document.querySelectorAll('#summaryPick .opt').forEach((el) => {
+    el.onclick = () => {
+      summarySource = el.getAttribute('data-v');
+      syncStrategyUi();
+    };
+  });
+
   $('pickAll').onclick = () => {
     selectedModels = allModelNames();
     renderProviders();
@@ -696,11 +750,12 @@
       auto: autoOn,
       silent: silentOn,
       providerFilter: selectedModels.join(','),
-      strategy: strategy
+      strategy: strategy,
+      summarySource: summarySource
     });
     btn.disabled = false;
     if (res && res.ok) {
-      toast('设置已保存');
+      toast('配置已保存');
       await refreshStatus();
     } else {
       toast('保存失败：' + ((res && res.error) || '未知错误'));
@@ -711,13 +766,13 @@
 
   $('reset').onclick = async () => {
     if (!currentSessionId) {
-      toast('当前没有可用的会话');
+      toast('当前没有可用会话');
       return;
     }
-    $('statusBox').textContent = '正在重置…';
+    $('statusBox').textContent = '正在刷新起点…';
     const res = await invoke('ui.check', { sessionId: currentSessionId, force: true });
-    if (res && res.ok) toast('已重置上下文，历史保留');
-    else toast('重置失败：' + ((res && res.error) || '未知错误'));
+    if (res && res.ok) toast('起点已刷新，本地记录保留');
+    else toast('刷新失败：' + ((res && res.error) || '未知错误'));
     await refreshStatus();
   };
 

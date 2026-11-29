@@ -5,12 +5,12 @@
     "zh-CN": "轮数续命",
     "default": "Turn Relay"
   },
-  "version": "1.0.3",
+  "version": "2.0.0",
   "publisher": "xcdha",
   "repository": "https://github.com/xcdha/turn-relay",
   "description": {
-    "zh-CN": "上游给单会话设了回复轮数上限时，在请求离机前把最早的一段历史摘掉：本地聊天记录完整保留，只有待发送内容变短，上游按新对话继续计数。可按模型生效，支持阈值提前量与压缩/截断两种续命方式。",
-    "default": "When an upstream caps replies per conversation, drop the oldest stretch of history right before the request leaves. The local transcript stays intact; only the outgoing payload gets shorter."
+    "zh-CN": "上游按单会话轮数设限时自动续命。自动识别宿主能力：Nox 系直接调用宿主上下文压缩/重置，AiCode 与 Guru 由插件在请求发出前裁剪。两种策略可选：摘要后继续、直接截断。",
+    "default": "Automatically continue past upstream per-session turn caps. Detects host capability: Nox hosts use native context compaction/reset; AiCode and Guru are handled by trimming the outgoing payload. Two strategies: summarize-then-continue, or hard truncation."
   },
   "license": "MIT",
   "icon": "icons/icon.png",
@@ -30,8 +30,8 @@
           "default": "Relay status"
         },
         "description": {
-          "zh-CN": "查看当前会话已用轮数、上限与上下文起点。",
-          "default": "Show used turns, cap and context start for a session."
+          "zh-CN": "返回当前会话已用轮数、上限、提前量与上下文起点时间。",
+          "default": "Report used turns, cap, margin and the context start time for a session."
         },
         "inputSchema": "schemas/relay_inspect.input.json",
         "handler": "tools.relayInspect"
@@ -39,12 +39,12 @@
       {
         "id": "relay_advance",
         "title": {
-          "zh-CN": "立即续命一次",
-          "default": "Relay now"
+          "zh-CN": "手动触发一次续命",
+          "default": "Trigger relay once"
         },
         "description": {
-          "zh-CN": "立刻把上下文起点移到当前时刻，历史保留、上游从零计轮。",
-          "default": "Move the context start to now. History is kept; upstream restarts counting."
+          "zh-CN": "跳过阈值判断，立即将上下文起点前移；本地历史记录完整保留。",
+          "default": "Skip the threshold check and move the context start forward now; local history is fully preserved."
         },
         "inputSchema": "schemas/relay_advance.input.json",
         "handler": "tools.relayAdvance"
@@ -52,14 +52,24 @@
     ],
     "configPage": "pages/config.html",
     "modelAccess": {
-      "purpose": "读取已添加的供应商与模型清单，供选择「轮数续命」对哪些模型生效；不会代你发起模型请求。"
+      "purpose": "读取宿主中已添加的供应商与模型名称，用于勾选续命的生效范围；不会代为发起模型请求，也不会读取对话内容。"
     },
     "hooks": [
       {
-        "id": "relay_trim",
+        "id": "payload_window",
         "event": "agent.http.before",
         "mode": "transform",
-        "handler": "hooks.relayTrim"
+        "handler": "hooks.payloadWindow"
+      },
+      {
+        "id": "run_started",
+        "event": "agent.run.started",
+        "handler": "hooks.runStarted"
+      },
+      {
+        "id": "run_finished",
+        "event": "agent.run.finished",
+        "handler": "hooks.runFinished"
       }
     ]
   }
